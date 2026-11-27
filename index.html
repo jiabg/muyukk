@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+}
+* {
+  box-sizing: border-box;
+}
+.wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.banner-shell {
+  width: 100%;
+  height: 57px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding-inline: 15px;
+  overflow: visible;
+}
+.avatar-group {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+}
+.avatar-box {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #ddd;
+  border: 1px solid #fff;
+  position: absolute;
+}
+.avatar-box:nth-child(1) {
+  top: 0;
+  left: 0;
+  z-index: 2;
+}
+/* 底部头像向上移动5px */
+.avatar-box:nth-child(2) {
+  bottom: 5px;
+  right: 0;
+  z-index: 1;
+  transform: translate(4px,4px);
+}
+.avatar-box input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  z-index: 10;
+  cursor: pointer;
+}
+.avatar-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gap-avatar-divider {
+  width: 10px;
+  flex-shrink: 0;
+}
+.divider {
+  width: 3px;
+  height: 42px;
+  background: #000;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.gap-divider-content {
+  width: 5px;
+  flex-shrink: 0;
+}
+.mid-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.top-text {
+  font-size: 11px;
+  outline: none;
+  color: #333;
+}
+.tag-area {
+  display: flex;
+  gap: 16px;
+}
+.tag-item {
+  background: #E3E3E3;
+  border-radius: 5px;
+  /* 缩小标签上下内边距，降低标签整体高度 */
+  padding: 1px 6px;
+  /* 和顶部文字字号统一11px */
+  font-size: 11px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.tag-fixed {
+  color: #666;
+  user-select: none;
+}
+.tag-edit {
+  outline: none;
+  color: #222;
+  min-width: 12px;
+}
+.share-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 18px;
+  padding: 0;
+}
+.share-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: #000;
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  .divider {
+    background: #fff;
+  }
+  .top-text {
+    color: #eee;
+  }
+  .tag-item {
+    background: #ffffff;
+  }
+  .tag-fixed,
+  .tag-edit {
+    color: #222;
+  }
+  .share-icon {
+    border-color: #fff;
+  }
+  .share-icon svg {
+    fill: #fff;
+  }
+}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner-shell">
+    <div class="avatar-group">
+      <div class="avatar-box">
+        <input type="file" id="avatar1" accept="image/*">
+        <img id="img1" alt="">
+      </div>
+      <div class="avatar-box">
+        <input type="file" id="avatar2" accept="image/*">
+        <img id="img2" alt="">
+      </div>
+    </div>
+
+    <div class="gap-avatar-divider"></div>
+    <div class="divider"></div>
+    <div class="gap-divider-content"></div>
+
+    <div class="mid-wrap">
+      <div class="top-text" contenteditable>自定义顶部文字</div>
+      <div class="tag-area">
+        <div class="tag-item">
+          <span class="tag-fixed">#</span>
+          <span class="tag-edit" contenteditable>标签1</span>
+        </div>
+        <div class="tag-item">
+          <span class="tag-fixed">#</span>
+          <span class="tag-edit" contenteditable>标签2</span>
+        </div>
+        <div class="tag-item">
+          <span class="tag-fixed">#</span>
+          <span class="tag-edit" contenteditable>标签3</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="share-icon">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 7a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19 16.4a7 7 0 0 0-14 0c0 1.38 1.12 2.5 2.5 2.5h9c1.38 0 2.5-1.12 2.5-2.5Z"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB_NAME = "BannerDB";
+const STORE_NAME = "bannerData";
+let db;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE_NAME)) {
+        d.createObjectStore(STORE_NAME, { keyPath: "key" });
+      }
+    };
+    req.onsuccess = e => {
+      db = e.target.result;
+      resolve(db);
+    };
+    req.onerror = reject;
+  })
+}
+function setItem(key, value) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    store.put({ key, value });
+    tx.oncomplete = resolve;
+    tx.onerror = reject;
+  })
+}
+function getItem(key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.get(key);
+    req.onsuccess = () => resolve(req.result?.value ?? null);
+    req.onerror = reject;
+  })
+}
+
+document.getElementById("avatar1").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    const src = ev.target.result;
+    document.getElementById("img1").src = src;
+    await setItem("avatar1", src);
+  }
+  reader.readAsDataURL(file);
+}
+document.getElementById("avatar2").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    const src = ev.target.result;
+    document.getElementById("img2").src = src;
+    await setItem("avatar2", src);
+  }
+  reader.readAsDataURL(file);
+}
+
+const topText = document.querySelector(".top-text");
+let oldTop = topText.textContent;
+topText.addEventListener("blur", async () => {
+  const val = topText.textContent.trim();
+  if (val !== oldTop) {
+    oldTop = val;
+    await setItem("topText", val);
+  }
+})
+
+const editTags = document.querySelectorAll(".tag-edit");
+editTags.forEach((el, idx) => {
+  const key = "tag" + (idx + 1);
+  let old = el.textContent;
+  el.addEventListener("blur", async () => {
+    const val = el.textContent.trim();
+    if (val !== old) {
+      old = val;
+      await setItem(key, val);
+    }
+  })
+})
+
+async function init() {
+  await openDB();
+  const a1 = await getItem("avatar1");
+  const a2 = await getItem("avatar2");
+  if (a1) document.getElementById("img1").src = a1;
+  if (a2) document.getElementById("img2").src = a2;
+  const savedTop = await getItem("topText");
+  if (savedTop) topText.textContent = savedTop;
+  const t1 = await getItem("tag1");
+  const t2 = await getItem("tag2");
+  const t3 = await getItem("tag3");
+  const tags = document.querySelectorAll(".tag-edit");
+  if (t1) tags[0].textContent = t1;
+  if (t2) tags[1].textContent = t2;
+  if (t3) tags[2].textContent = t3;
+}
+init();
+</script>
+</body>
+</html>
